@@ -24,6 +24,7 @@ import {
   latestBlockhash,
   parseSecret,
   putSignature,
+  rpc,
   seekerGenesisMints,
   sign,
   toBase64,
@@ -74,7 +75,7 @@ export async function handle(request, ctx) {
   try {
     if (request.method === "GET" || request.method === "HEAD") {
       if (path === "/") return text("Hunch proxy. The Android app is the client; see /v1/health.");
-      if (path === "/v1/health") return json(await health(ctx));
+      if (path === "/v1/health") return json(await health(ctx, url.searchParams.has("rpc")));
       if (path === "/v1/today") return json(await today(ctx, url.searchParams.get("wallet")));
       if (path === "/v1/league") return json(await league(ctx, url.searchParams.get("period") || "week"));
       // Plain "application/json" with no charset: Digital Asset Links verifiers compare the type exactly.
@@ -476,7 +477,7 @@ async function pnl(ctx, w) {
   };
 }
 
-async function health(ctx) {
+async function health(ctx, checkRpc = false) {
   let sponsor = null;
   if (ctx.env.SPONSOR_DEVNET_SECRET) {
     try {
@@ -485,7 +486,24 @@ async function health(ctx) {
       sponsor = "invalid";
     }
   }
-  return { ok: true, version: VERSION, now: ctx.now, coingeckoPlan: ctx.cg.plan, sponsorDevnet: sponsor };
+  const out = { ok: true, version: VERSION, now: ctx.now, coingeckoPlan: ctx.cg.plan, sponsorDevnet: sponsor };
+  if (checkRpc) {
+    // Which endpoints answer from where this Worker runs (the first that works is the one in use).
+    out.rpc = {};
+    for (const net of ["devnet", "mainnet"]) {
+      out.rpc[net] = [];
+      for (const u of String(ctx.rpcUrl[net]).split(",").map((s) => s.trim()).filter(Boolean)) {
+        const host = new URL(u).host;
+        try {
+          await rpc(u, "getLatestBlockhash", [{ commitment: "confirmed" }], ctx.rpcOpts);
+          out.rpc[net].push({ host, ok: true });
+        } catch (e) {
+          out.rpc[net].push({ host, ok: false, error: String(e?.message || e).slice(0, 80) });
+        }
+      }
+    }
+  }
+  return out;
 }
 
 // ---- quota and counters ----

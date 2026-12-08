@@ -87,8 +87,31 @@ export async function buildCards(cg, { seed, now }) {
 
 // ---- major ----
 
-async function majorCard(cg, h, now) {
-  const pick = MAJORS[h % MAJORS.length];
+// A line must be recent: a pool that has not traded for half an hour makes a stale, likely void card.
+export const FRESH_MS = 30 * 60e3;
+
+/** Tries `items` from `start` until a card with a fresh line comes back; else the freshest card built. */
+async function firstFresh(items, start, tries, build, now) {
+  let best = null;
+  let lastErr = null;
+  for (let i = 0; i < Math.min(tries, items.length); i++) {
+    try {
+      const card = await build(items[(start + i) % items.length]);
+      if (now - card.lineAt <= FRESH_MS) return card;
+      if (!best || card.lineAt > best.lineAt) best = card;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  if (best) return best;
+  throw lastErr || new Error("No card");
+}
+
+function majorCard(cg, h, now) {
+  return firstFresh(MAJORS, h % MAJORS.length, 4, (pick) => majorFor(cg, pick, now), now);
+}
+
+async function majorFor(cg, pick, now) {
   const pool = await bestPool(cg, pick.mint);
   const candles = await cg.ohlcv(pool.address, { aggregate: 5, limit: 36, token: pick.mint, ttl: 45 });
   let sentimentUp = null;
@@ -111,14 +134,14 @@ async function majorCard(cg, h, now) {
   };
 }
 
-/** The most liquid pool of a token against SOL, USDC or USDT. */
+/** The busiest pool (24h volume) of a token against SOL, USDC or USDT with real liquidity: it has the freshest candles. */
 export async function bestPool(cg, mint) {
   const res = await cg.tokenPools(mint);
   const included = indexIncluded(res);
   const pools = (res?.data || [])
     .map((p) => poolView(p, included, mint))
     .filter((p) => p && QUOTES.has(p.otherMint) && p.reserveUsd > 50_000)
-    .sort((a, b) => b.reserveUsd - a.reserveUsd);
+    .sort((a, b) => (b.volume24hUsd ?? 0) - (a.volume24hUsd ?? 0) || b.reserveUsd - a.reserveUsd);
   if (!pools.length) throw new Error(`No liquid pool for ${mint}`);
   return pools[0];
 }
@@ -168,7 +191,10 @@ async function pickLongtail(cg, res, h, now) {
     .filter((v) => v && v.reserveUsd >= 150_000 && v.createdAt && now - v.createdAt >= minAgeMs)
     .slice(0, 8);
   if (!candidates.length) return null;
-  const pool = candidates[h % candidates.length];
+  return firstFresh(candidates, h % candidates.length, candidates.length, (pool) => longtailFor(cg, pool, now), now);
+}
+
+async function longtailFor(cg, pool, now) {
   const [candles, info] = await Promise.all([
     cg.ohlcv(pool.address, { aggregate: 5, limit: 36, token: pool.mint, ttl: 45 }),
     cg.tokenInfo(pool.mint).catch(() => null),
@@ -204,9 +230,12 @@ async function pickLongtail(cg, res, h, now) {
 
 // ---- tokenized stock ----
 
-async function stockCard(cg, h, now) {
+function stockCard(cg, h, now) {
   const shortlist = STOCKS.slice(0, 12);
-  const s = shortlist[(h >>> 8) % shortlist.length];
+  return firstFresh(shortlist, (h >>> 8) % shortlist.length, 6, (s) => stockFor(cg, s, now), now);
+}
+
+async function stockFor(cg, s, now) {
   const [candles, pools] = await Promise.all([
     cg.ohlcv(s.pool, { aggregate: 5, limit: 36, token: s.mint, ttl: 45 }),
     cg.pools([s.pool]).catch(() => null),

@@ -308,7 +308,13 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun confirm(roundId: String, wallet: String, network: String, calls: List<Call>, signature: String): Seal {
         repeat(30) {
-            api.confirmSeal(roundId, wallet, network, calls, signature)?.let { return it }
+            try {
+                api.confirmSeal(roundId, wallet, network, calls, signature)?.let { return it }
+            } catch (e: ApiException) {
+                throw e
+            } catch (e: IOException) {
+                // The network can drop for a moment as the app comes back from the wallet: keep polling.
+            }
             delay(2_000)
         }
         throw IOException("The transaction was sent but is not confirmed yet. Check the explorer: $signature")

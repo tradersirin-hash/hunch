@@ -9,9 +9,11 @@ export const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 /** Token group every Seeker Genesis Token is a member of (docs.solanamobile.com, Seeker Genesis Token). */
 export const SGT_GROUP = "GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te";
 
+// Tried in order. The Solana Foundation endpoints answer 403 to Cloudflare Workers, so keyless public
+// endpoints that accept Worker traffic come first. SOLANA_RPC_DEVNET / SOLANA_RPC_MAINNET override (comma-separated).
 export const RPC_DEFAULTS = {
-  devnet: "https://api.devnet.solana.com",
-  mainnet: "https://api.mainnet-beta.solana.com",
+  devnet: "https://solana-devnet.gateway.tatum.io,https://solana-devnet.api.onfinality.io/public,https://api.devnet.solana.com",
+  mainnet: "https://solana-rpc.publicnode.com,https://solana.api.onfinality.io/public,https://api.mainnet-beta.solana.com",
 };
 
 const enc = new TextEncoder();
@@ -125,7 +127,21 @@ export async function sign(key, message) {
 
 // ---- RPC ----
 
-export async function rpc(url, method, params, { fetchImpl = fetch } = {}) {
+/** `urls` is one endpoint or a comma-separated list; on any failure the next one is tried. */
+export async function rpc(urls, method, params, { fetchImpl = fetch } = {}) {
+  const list = String(urls).split(",").map((u) => u.trim()).filter(Boolean);
+  let last;
+  for (const url of list) {
+    try {
+      return await rpcOnce(url, method, params, fetchImpl);
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last || new Error(`Solana RPC ${method}: no endpoint`);
+}
+
+async function rpcOnce(url, method, params, fetchImpl) {
   const res = await fetchImpl(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
