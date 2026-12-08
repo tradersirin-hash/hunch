@@ -1,20 +1,55 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
 }
 
+// HUNCH_PROXY_URL and HUNCH_IDENTITY_URI come from the repository's .env (see .env.example),
+// then from the environment. Debug builds default to a proxy running on the host machine.
+val dotenv = Properties().apply {
+    val f = rootProject.file("../.env")
+    if (f.exists()) f.readLines().forEach { line ->
+        val i = line.indexOf('=')
+        if (i > 0 && !line.trimStart().startsWith("#")) setProperty(line.substring(0, i).trim(), line.substring(i + 1).trim())
+    }
+}
+fun setting(name: String, fallback: String): String =
+    dotenv.getProperty(name)?.takeIf { it.isNotBlank() } ?: System.getenv(name)?.takeIf { it.isNotBlank() } ?: fallback
+
+val proxyUrl = setting("HUNCH_PROXY_URL", "http://10.0.2.2:8787")
+val identityUri = setting("HUNCH_IDENTITY_URI", if (proxyUrl.startsWith("https://")) proxyUrl else "https://github.com/tradersirin-hash/hunch")
+
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 android {
-    namespace = "com.hunch"
+    namespace = "app.hunch"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.hunch"
+        applicationId = "app.hunch"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "HUNCH_PROXY_URL", "\"$proxyUrl\"")
+        buildConfigField("String", "HUNCH_IDENTITY_URI", "\"$identityUri\"")
+    }
+
+    signingConfigs {
+        if (keystoreProps.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -25,6 +60,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
     compileOptions {
@@ -33,6 +69,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

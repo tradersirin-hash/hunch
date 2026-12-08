@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Hunch</string>
+    <string name="widget_name">Hunch: today\'s moment</string>
+    <string name="widget_description">Today\'s moment, your call and your streak</string>
 </resources>

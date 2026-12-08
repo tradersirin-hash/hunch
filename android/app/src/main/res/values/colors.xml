@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hunch_bg">#FF0B0E13</color>
+    <color name="hunch_surface">#FF141920</color>
+    <color name="hunch_text">#FFE9EEF4</color>
+    <color name="hunch_muted">#FF8B97A7</color>
+    <color name="hunch_accent">#FF9A8CFF</color>
+    <color name="hunch_up">#FF2FD38A</color>
+    <color name="hunch_down">#FFFF5C6C</color>
+</resources>
