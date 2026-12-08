@@ -72,12 +72,13 @@ export async function handle(request, ctx) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   try {
-    if (request.method === "GET") {
+    if (request.method === "GET" || request.method === "HEAD") {
       if (path === "/") return text("Hunch proxy. The Android app is the client; see /v1/health.");
       if (path === "/v1/health") return json(await health(ctx));
       if (path === "/v1/today") return json(await today(ctx, url.searchParams.get("wallet")));
       if (path === "/v1/league") return json(await league(ctx, url.searchParams.get("period") || "week"));
-      if (path === "/.well-known/assetlinks.json") return json(assetLinks(ctx.env));
+      // Plain "application/json" with no charset: Digital Asset Links verifiers compare the type exactly.
+      if (path === "/.well-known/assetlinks.json") return new Response(JSON.stringify(assetLinks(ctx.env)), { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" } });
       if (path === "/privacy") return html(PRIVACY);
       if (path === "/icon.png") return png(ICON_PNG_BASE64);
       let m;
@@ -535,7 +536,8 @@ function assetLinks(env) {
     .filter(Boolean);
   return [
     {
-      relation: ["delegate_permission/common.handle_all_urls"],
+      // get_login_creds is the relation wallets check to verify the app behind a Mobile Wallet Adapter identity URI.
+      relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
       target: { namespace: "android_app", package_name: env.ANDROID_PACKAGE || "app.hunch", sha256_cert_fingerprints: fingerprints },
     },
   ];

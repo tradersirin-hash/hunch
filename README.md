@@ -57,6 +57,10 @@ and the share card.
 
 - **Seeker Connect** (`com.solanamobile:seeker-connect` 0.2.0, on Mobile Wallet Adapter): connect, and sign-and-send of the
   seal transaction. On a Seeker it opens the certified wallet directly; elsewhere any MWA wallet (tested with Fake Wallet).
+- **Verified dApp identity**: the app's MWA identity URI is the proxy's domain, which serves
+  `/.well-known/assetlinks.json` with the release certificate. The wallet checks it and shows "Verification successful",
+  so a look-alike app cannot claim to be Hunch. The seal transaction is built inside the wallet session, so its
+  blockhash is as fresh as possible when the wallet signs.
 - **The seal**: one legacy transaction with one Memo program instruction, `hunch:1:<roundId>:<calls>` (for example
   `hunch:1:d-2026-12-14:U70,D60,U55`), signed by the player's wallet. The proxy reads the transaction back over RPC and
   accepts it only if the player's key signed it, the memo matches the calls, and its block time falls inside the round's
