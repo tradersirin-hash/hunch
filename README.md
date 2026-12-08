@@ -67,6 +67,9 @@ and the share card.
 - **Seeker Genesis Token**: the proxy looks for a Token-2022 account of the player holding one token whose mint is a member
   of the Seeker Genesis group (`GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te`), on mainnet, and marks the player in the
   league. One token counts once.
+- **A real seal** from the emulator test with Fake Wallet, sponsored fee payer plus the player's signature:
+  [`5MxJfm…hEDCSd`](https://explorer.solana.com/tx/5MxJfmAG9vdVpNR6AHbbKU8LX85xJ61UVD8vJWMWXZGkzRy5QqhATA2y4DzuaDeG8nzkh6eju5MBCNY6YjhEDCSd?cluster=devnet)
+  with the memo `hunch:1:p-mxf8vy95-o8qs:U65,U65,U65`.
 
 ## Scoring
 
@@ -109,7 +112,9 @@ account with `wrangler`.
    ./gradlew assembleDebug        # uses HUNCH_PROXY_URL from ../.env (emulator to local proxy: http://10.0.2.2:8787)
    ```
 4. On the emulator install a Mobile Wallet Adapter wallet (for example Fake Wallet from
-   solana-mobile/mobile-wallet-adapter), then open Hunch, connect, and play a practice round.
+   solana-mobile/mobile-wallet-adapter), then open Hunch, connect, and play a practice round. Fake Wallet signs and
+   sends on two screens: **Authorize**, then **Send transaction to cluster**. Tap both within about 30 seconds: a Solana
+   transaction expires soon after its blockhash, and Hunch then asks you to try again.
 5. Deploy the proxy:
    ```
    cd proxy
@@ -120,6 +125,14 @@ account with `wrangler`.
    npx --no-install wrangler secret put HUNCH_SALT
    npx --no-install wrangler deploy
    ```
+6. Release APK:
+   ```
+   cd android
+   node make-release-key.mjs      # once: .secrets/hunch-release.jks and keystore.properties (both gitignored)
+   ./gradlew assembleRelease      # app/build/outputs/apk/release/app-release.apk
+   ```
+   The script prints the certificate's SHA-256; put it into `ANDROID_CERT_SHA256` so the proxy serves a matching
+   `/.well-known/assetlinks.json`.
 
 ## Built on
 
