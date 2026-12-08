@@ -9,13 +9,13 @@ crons = ["* * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "hunch"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "d599bd52-8da1-49ea-9252-87013a4168f5"
 
 [vars]
 COINGECKO_PLAN = "pro"
 ANDROID_PACKAGE = "app.hunch"
 # SHA-256 fingerprint(s) of the APK signing certificate, comma-separated, for /.well-known/assetlinks.json
-ANDROID_CERT_SHA256 = ""
+ANDROID_CERT_SHA256 = "59:68:BC:4B:AE:FF:F6:74:FD:F2:52:65:E6:9D:DA:7D:9F:4E:7C:70:D5:0D:B6:B1:CD:1D:D6:F7:E8:05:76:35"
 
 # Secrets (set with `wrangler secret put NAME`, never committed):
 #   COINGECKO_API_KEY       Coingecko API key (Analyst for megafilter and wallet PnL; a Demo key also works with COINGECKO_PLAN = "demo")
