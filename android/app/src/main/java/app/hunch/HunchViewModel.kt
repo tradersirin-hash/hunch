@@ -216,8 +216,17 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
         roundJob = viewModelScope.launch { followRound(r.id) }
     }
 
+    // Opened from a notification: the network can need a moment after the app comes back to the
+    // foreground, so a failed fetch is retried before giving up.
     fun openRoundById(id: String) = viewModelScope.launch {
-        runCatching { api.round(id, _ui.value.wallet) }.onSuccess { openRound(it) }
+        repeat(4) { attempt ->
+            val result = runCatching { api.round(id, _ui.value.wallet) }
+            result.getOrNull()?.let { openRound(it); return@launch }
+            val e = result.exceptionOrNull()
+            Log.w("Hunch", "open round $id failed", e)
+            if (e !is IOException) return@launch
+            delay(1500L * (attempt + 1))
+        }
     }
 
     fun closeRound() {
