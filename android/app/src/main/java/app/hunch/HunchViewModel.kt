@@ -1,6 +1,7 @@
 package app.hunch
 
 import android.app.Application
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.lifecycleScope
@@ -280,6 +281,7 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Log.w("Hunch", "seal failed", e)
                 val mainnetHint = network == Wallet.DEVNET && (
                     (e is SeekerConnectException && (e.code == Code.WALLET_ERROR || e.code == Code.AUTHORIZATION_DECLINED)) ||
                         (e is ApiException && (e.code == "sponsor-limit" || e.code == "sponsor-budget" || e.code == "no-sponsor"))
@@ -313,7 +315,9 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
                 "needs-analyst" -> "Wallet PnL is not available on this server."
                 else -> e.message ?: "Request failed"
             }
-            is SeekerConnectException -> when (e.code) {
+            is SeekerConnectException -> if (notSubmitted(e)) {
+                "The wallet signed but the network did not take the transaction: it expired while the wallet was open. A Solana transaction is valid for under a minute, so tap Try again and approve right away."
+            } else when (e.code) {
                 Code.NO_WALLET_FOUND -> "No Solana wallet found. Install a wallet that supports Mobile Wallet Adapter."
                 Code.ASSOCIATION_FAILED -> "The wallet did not answer. Try again."
                 Code.AUTHORIZATION_DECLINED -> "The wallet declined the connection."
@@ -325,5 +329,11 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
             is IOException -> e.message?.takeIf { it.startsWith("The transaction") } ?: "Cannot reach the Hunch server. Check your connection."
             else -> e.message ?: "Something went wrong"
         }
+
+        /** Mobile Wallet Adapter error -4: the wallet signed but could not submit (most often an expired blockhash). */
+        private fun notSubmitted(e: Throwable): Boolean =
+            generateSequence(e) { it.cause }.take(8).any { c ->
+                c.message?.contains("not submitted", ignoreCase = true) == true || c.javaClass.simpleName.contains("NotSubmitted")
+            }
     }
 }

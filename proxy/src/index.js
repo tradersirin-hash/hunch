@@ -111,7 +111,8 @@ async function today(ctx, w) {
   if (ctx.now >= t.opensAt - 60e3) await ensureDaily(ctx, day);
   return {
     now: ctx.now,
-    daily: await roundView(ctx, t.id, w).catch(() => ({ ...publicTiming(t), state: stateOf(t, null, ctx.now) })),
+    // A daily round that was never dealt (server down or Coingecko unreachable in its window) is "missed", not "resolving".
+    daily: await roundView(ctx, t.id, w).catch(() => ({ ...publicTiming(t), state: ctx.now > t.closesAt ? "missed" : stateOf(t, null, ctx.now) })),
     previous: await roundView(ctx, prev.id, w).catch(() => null),
     next: publicTiming(next),
     horizons: { dailyMin: DAILY_HORIZON_MIN, practiceMin: PRACTICE_HORIZON_MIN },

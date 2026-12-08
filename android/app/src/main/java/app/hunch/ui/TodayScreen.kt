@@ -136,8 +136,12 @@ private fun DailyPanel(vm: HunchViewModel, s: UiState, today: Today, now: Long) 
                 else -> {
                     val players = d.crowd?.players ?: 0
                     Text(
-                        if (d.state == "resolved") "Today's round is scored. $players ${if (players == 1) "player" else "players"} sealed calls."
-                        else "Today's window has closed. $players ${if (players == 1) "player" else "players"} sealed calls; the result is at ${Fmt.localClock(d.resolveAt)}.",
+                        when {
+                            d.state == "missed" -> "Today's round did not run: the server could not deal the cards in its window. Practice rounds still work."
+                            d.state == "resolved" -> "Today's round is scored. $players ${if (players == 1) "player" else "players"} sealed calls."
+                            now >= d.resolveAt -> "Today's window has closed and the round is being scored."
+                            else -> "Today's window has closed. $players ${if (players == 1) "player" else "players"} sealed calls; the result is at ${Fmt.localClock(d.resolveAt)}."
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = Hue.Muted,
                     )

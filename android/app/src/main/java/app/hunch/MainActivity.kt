@@ -16,6 +16,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -64,6 +65,12 @@ class MainActivity : ComponentActivity() {
 private fun Root(host: ComponentActivity, vm: HunchViewModel) {
     val s by vm.ui.collectAsState()
     val round = s.round
+    Surface(Modifier.fillMaxSize(), color = Hue.Bg, contentColor = Hue.Text) { Screens(host, vm, s, round) }
+    SeekerConnectDialogs(vm.dialogs, darkTheme = true)
+}
+
+@Composable
+private fun Screens(host: ComponentActivity, vm: HunchViewModel, s: UiState, round: Round?) {
     if (round != null) {
         BackHandler { vm.closeRound() }
         RoundScreen(host, vm, s, round)
@@ -93,5 +100,4 @@ private fun Root(host: ComponentActivity, vm: HunchViewModel) {
             }
         }
     }
-    SeekerConnectDialogs(vm.dialogs, darkTheme = true)
 }

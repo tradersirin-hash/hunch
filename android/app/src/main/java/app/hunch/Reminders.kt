@@ -189,9 +189,15 @@ class BootReceiver : BroadcastReceiver() {
         Thread {
             try {
                 val prefs = Prefs(app)
+                val api = ProxyClient(BuildConfig.HUNCH_PROXY_URL)
                 if (prefs.reminders) {
-                    runBlocking { runCatching { ProxyClient(BuildConfig.HUNCH_PROXY_URL).today(prefs.wallet) } }
+                    runBlocking { runCatching { api.today(prefs.wallet) } }
                         .onSuccess { Reminders.scheduleDaily(app, it) }
+                }
+                // Alarms do not survive a reboot or an update: set the result alarm again for every sealed round still waiting.
+                for (id in prefs.pendingResults) {
+                    runBlocking { runCatching { api.round(id, prefs.wallet) } }
+                        .onSuccess { r -> if (r.mine != null) Reminders.scheduleResult(app, r.id, r.resolveAt) else prefs.pendingResults = prefs.pendingResults - id }
                 }
             } finally {
                 pending.finish()

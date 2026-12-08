@@ -329,7 +329,7 @@ private fun SealBar(host: ComponentActivity, vm: HunchViewModel, s: UiState, rou
                 )
             }
             SealStep.Building -> Progress("Preparing the seal transaction…")
-            SealStep.InWallet -> Progress("Approve the seal in your wallet")
+            SealStep.InWallet -> Progress("Approve the seal in your wallet now: the transaction expires in under a minute")
             is SealStep.Confirming -> Progress("Confirming on Solana ${s.network}…")
             is SealStep.Done -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
