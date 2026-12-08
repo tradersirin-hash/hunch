@@ -32,3 +32,6 @@ _draft/
 
 # internal planning notes stay local
 PLAN.md
+
+# release files for upload
+dist/
