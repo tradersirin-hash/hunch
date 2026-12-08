@@ -1,0 +1,34 @@
+# Secrets and local config
+.env
+.dev.vars
+.secrets/
+*.keystore
+*.jks
+keystore.properties
+local.properties
+
+# Proxy
+proxy/node_modules/
+proxy/.wrangler/
+proxy/local/*.sqlite
+proxy/local/*.sqlite-*
+
+# Android
+.gradle/
+.kotlin/
+build/
+captures/
+.idea/
+*.iml
+.externalNativeBuild/
+.cxx/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# drafts copied into android/ after the scaffold commit
+_draft/
+
+# internal planning notes stay local
+PLAN.md

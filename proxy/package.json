@@ -1,0 +1,14 @@
+{
+  "name": "hunch-proxy",
+  "private": true,
+  "type": "module",
+  "description": "Hunch proxy: Coingecko API calls with the key kept server-side, rounds, scoring and sponsored seals.",
+  "scripts": {
+    "dev": "node local/dev.mjs",
+    "test": "node --test test/*.test.mjs",
+    "keygen": "node local/keygen.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.166.0"
+  }
+}

@@ -1,0 +1,24 @@
+name = "hunch-proxy"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Every minute: open the daily round at its moment and score rounds whose horizon has passed.
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hunch"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+COINGECKO_PLAN = "pro"
+ANDROID_PACKAGE = "app.hunch"
+# SHA-256 fingerprint(s) of the APK signing certificate, comma-separated, for /.well-known/assetlinks.json
+ANDROID_CERT_SHA256 = ""
+
+# Secrets (set with `wrangler secret put NAME`, never committed):
+#   COINGECKO_API_KEY       Coingecko API key (Analyst for megafilter and wallet PnL; a Demo key also works with COINGECKO_PLAN = "demo")
+#   SPONSOR_DEVNET_SECRET   devnet-only keypair that pays seal fees on devnet (solana-keygen JSON array)
+#   HUNCH_SALT              any random string; decides the daily moment
+# Optional vars: SOLANA_RPC_DEVNET, SOLANA_RPC_MAINNET (defaults: the public Solana endpoints)
