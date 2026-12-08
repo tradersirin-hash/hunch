@@ -22,7 +22,9 @@ It is a short, honest feedback loop for anyone who trades on hunches, and it can
 Practice rounds run at any time (three fresh cards, three minutes to call, resolved in ten minutes), so there is always
 something to play.
 
-> APK: see [Releases](https://github.com/tradersirin-hash/hunch/releases) · Demo video: _link_
+> APK: [hunch-1.0.0.apk](https://github.com/tradersirin-hash/hunch/releases/download/v1.0.0/hunch-1.0.0.apk)
+> ([Releases](https://github.com/tradersirin-hash/hunch/releases)) · Demo video, 2:34 with captions and no audio:
+> [hunch-demo.mp4](https://github.com/tradersirin-hash/hunch/releases/download/v1.0.0/hunch-demo.mp4)
 
 | Round | Long-tail facts | Result | Calibration |
 |---|---|---|---|
