@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.funkatronics.encoders.Base58
 import com.solanamobile.seekerconnect.SeekerConnectException
 import com.solanamobile.seekerconnect.SeekerConnectException.Code
+import com.solanamobile.seekerconnect.SeekerConnectPresenter
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -57,7 +58,16 @@ data class UiState(
 
 class HunchViewModel(application: Application) : AndroidViewModel(application) {
     val dialogs = SeekerConnectDialogState()
-    private val wallet = Wallet(application, dialogs)
+
+    // While sealing, the seal bar shows its own error text, so the library's error dialog stays quiet.
+    @Volatile private var sealing = false
+    private val presenter = object : SeekerConnectPresenter {
+        override fun interactionStarted(cancel: () -> Unit): () -> Unit = dialogs.interactionStarted(cancel)
+        override fun interactionFailed(e: SeekerConnectException) {
+            if (!sealing) dialogs.interactionFailed(e)
+        }
+    }
+    private val wallet = Wallet(application, presenter)
     private val api = ProxyClient(BuildConfig.HUNCH_PROXY_URL)
     private val prefs = Prefs(application)
 
@@ -262,14 +272,19 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
         val network = s.network
         host.lifecycleScope.launch {
             try {
-                _ui.update { it.copy(seal = SealStep.Building) }
-                val built = api.buildSeal(r.id, w, network, calls)
                 _ui.update { it.copy(seal = SealStep.InWallet) }
                 val client = wallet.of(network)
-                val signer = client.transact(host) { auth ->
-                    val address = auth.accounts.first().address
-                    if (address != w) throw IllegalStateException("The wallet signed in with a different account. Disconnect and connect again.")
-                    signAndSendTransactions(listOf(built.transaction), null).single()
+                sealing = true
+                val signer = try {
+                    client.transact(host) { auth ->
+                        val address = auth.accounts.first().address
+                        if (address != w) throw IllegalStateException("The wallet signed in with a different account. Disconnect and connect again.")
+                        // Built inside the wallet session: a Solana blockhash lasts under a minute, so fetch it as late as possible.
+                        val built = api.buildSeal(r.id, w, network, calls)
+                        signAndSendTransactions(listOf(built.transaction), null).single()
+                    }
+                } finally {
+                    sealing = false
                 }
                 val signature = Base58.encodeToString(signer)
                 _ui.update { it.copy(seal = SealStep.Confirming(signature)) }
