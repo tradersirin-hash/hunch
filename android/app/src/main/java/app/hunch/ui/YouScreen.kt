@@ -76,7 +76,7 @@ private fun Headline(me: Me) {
                 Stat("calls", "${me.calls}", Modifier.weight(1f))
                 Stat("rounds", "${me.roundsTotal}", Modifier.weight(1f))
             }
-            if (me.roundsPending > 0) Text("${me.roundsPending} sealed round(s) waiting for a result.", style = MaterialTheme.typography.bodySmall, color = Hue.Muted)
+            if (me.roundsPending > 0) Text(if (me.roundsPending == 1) "1 sealed round is waiting for its result." else "${me.roundsPending} sealed rounds are waiting for results.", style = MaterialTheme.typography.bodySmall, color = Hue.Muted)
         }
     }
 }
