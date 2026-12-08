@@ -42,7 +42,7 @@ object Share {
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val hit = me.hitRate?.let { " Hit rate ${Fmt.share(it)} over ${me.calls} calls." } ?: ""
-        val text = "My Hunch calibration, last 30 days: ${Fmt.versusCoinFlip(me.skill)}$hit Every call sealed on Solana before the result."
+        val text = "My Hunch calibration, last 30 days: ${Fmt.versusCoinFlip(me.skill, advice = false)}$hit Every call sealed on Solana before the result."
         val send = Intent(Intent.ACTION_SEND)
             .setType("image/png")
             .putExtra(Intent.EXTRA_STREAM, uri)
