@@ -357,11 +357,14 @@ export async function resolveRound(ctx, id) {
 
 // ---- players ----
 
+const RECORD_DAYS = 30;
+
 async function me(ctx, w) {
   const rows = (
     await ctx.db
-      .prepare("SELECT s.*, r.cards AS r_cards, r.outcome AS r_outcome, r.resolve_at AS r_resolve_at FROM seals s JOIN rounds r ON r.id = s.round_id WHERE s.wallet = ? ORDER BY s.sealed_at DESC LIMIT 400")
-      .bind(w)
+      // The record covers the last RECORD_DAYS days: recent calls say more about a player than old ones.
+      .prepare("SELECT s.*, r.cards AS r_cards, r.outcome AS r_outcome, r.resolve_at AS r_resolve_at FROM seals s JOIN rounds r ON r.id = s.round_id WHERE s.wallet = ? AND s.sealed_at >= ? ORDER BY s.sealed_at DESC LIMIT 400")
+      .bind(w, ctx.now - RECORD_DAYS * 86400e3)
       .all()
   ).results || [];
   const slots = ["major", "longtail", "stock"];
@@ -384,6 +387,7 @@ async function me(ctx, w) {
   const player = await refreshSeeker(ctx, w).catch(() => null);
   return {
     wallet: w,
+    days: RECORD_DAYS,
     rounds: { total: rows.length, daily: dailyDays.length, practice: rows.length - dailyDays.length, pending: rows.filter((r) => !r.result).length },
     calls: perCall.length,
     hits: perCall.filter((c) => c.hit).length,

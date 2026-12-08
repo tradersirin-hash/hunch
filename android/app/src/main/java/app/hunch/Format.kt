@@ -11,6 +11,14 @@ import kotlin.math.roundToInt
 object Fmt {
     private val clock = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 
+    /** Skill is 1 − Brier ÷ 0.25: the share by which a player's Brier score beats an always-50% guess. */
+    fun versusCoinFlip(skill: Double?): String = when {
+        skill == null -> "Seal a round to see how your calls compare with a coin flip."
+        skill >= 0.005 -> "Your calls are ${Math.round(skill * 100)}% more accurate than a coin flip (Brier score)."
+        skill <= -0.005 -> "Your calls are ${Math.round(-skill * 100)}% less accurate than a coin flip so far (Brier score). Lower your confidence where you miss."
+        else -> "Your calls are as accurate as a coin flip so far (Brier score)."
+    }
+
     /** Price with enough significant digits for both BONK and cbBTC. */
     fun price(p: Double?): String {
         if (p == null || p.isNaN()) return "-"

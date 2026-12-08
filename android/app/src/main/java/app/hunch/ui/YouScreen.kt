@@ -30,6 +30,7 @@ import app.hunch.Fmt
 import app.hunch.HunchViewModel
 import app.hunch.Me
 import app.hunch.RecentRound
+import app.hunch.Share
 import app.hunch.UiState
 import app.hunch.Wallet
 import java.util.Locale
@@ -63,9 +64,18 @@ private fun Headline(me: Me) {
     Panel {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(Fmt.shortAddress(me.wallet), fontFamily = Numbers, modifier = Modifier.weight(1f), color = Hue.Muted)
+                Label("Your record · last 30 days", modifier = Modifier.weight(1f))
                 if (me.seekerMint != null) Pill("◆ Seeker Genesis holder", Hue.Accent, filled = true)
             }
+            Text(
+                Fmt.versusCoinFlip(me.skill),
+                style = MaterialTheme.typography.titleMedium,
+                color = when {
+                    me.skill == null -> Hue.Text
+                    me.skill >= 0 -> Hue.Up
+                    else -> Hue.Down
+                },
+            )
             Row {
                 Stat("skill", me.skill?.let { String.format(Locale.US, "%.2f", it) } ?: "-", Modifier.weight(1f), if ((me.skill ?: 0.0) >= 0) Hue.Up else Hue.Down)
                 Stat("hit rate", Fmt.share(me.hitRate), Modifier.weight(1f))
@@ -94,6 +104,7 @@ private fun Calibration(me: Me) {
             if (me.calls == 0) {
                 Centered("Your chart fills in after your first scored round.")
             } else {
+                val context = LocalContext.current
                 CalibrationChart(me.calibration)
                 Row(Modifier.fillMaxWidth()) {
                     me.calibration.forEach { b ->
@@ -102,6 +113,9 @@ private fun Calibration(me: Me) {
                             Text(if (b.n == 0) "-" else "${Fmt.share(b.actual)} of ${b.n}", style = MaterialTheme.typography.bodySmall, fontFamily = Numbers)
                         }
                     }
+                }
+                OutlinedButton(onClick = { Share.calibration(context, me) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Share my calibration card", color = Hue.Text)
                 }
             }
         }

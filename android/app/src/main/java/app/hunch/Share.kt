@@ -34,6 +34,90 @@ object Share {
         context.startActivity(Intent.createChooser(send, "Share your Hunch").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    /** The calibration card: the honest summary of a player's last 30 days, for the share sheet. */
+    fun calibration(context: Context, me: Me) {
+        val bitmap = drawCalibration(me)
+        val dir = File(context.cacheDir, "share").apply { mkdirs() }
+        val file = File(dir, "hunch-calibration.png")
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        val hit = me.hitRate?.let { " Hit rate ${Fmt.share(it)} over ${me.calls} calls." } ?: ""
+        val text = "My Hunch calibration, last 30 days: ${Fmt.versusCoinFlip(me.skill)}$hit Every call sealed on Solana before the result."
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("image/png")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .putExtra(Intent.EXTRA_TEXT, text)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri("", uri)
+        context.startActivity(Intent.createChooser(send, "Share your calibration").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    private fun drawCalibration(me: Me): Bitmap {
+        val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(Color.rgb(11, 14, 19))
+        val bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        fun paint(size: Float, color: Int, face: Typeface = Typeface.DEFAULT) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = size
+            this.color = color
+            typeface = face
+        }
+        val text = Color.rgb(233, 238, 244)
+        val muted = Color.rgb(139, 151, 167)
+        val up = Color.rgb(47, 211, 138)
+        val down = Color.rgb(255, 92, 108)
+        val accent = Color.rgb(154, 140, 255)
+        val line = Color.rgb(38, 46, 58)
+
+        c.drawText("Hunch", 80f, 160f, paint(100f, text, bold))
+        c.drawText("Calibration · last 30 days", 84f, 225f, paint(40f, muted))
+        val sk = me.skill
+        val big = when {
+            sk == null -> "—"
+            sk >= 0 -> "+${Math.round(sk * 100)}%"
+            else -> "−${Math.round(-sk * 100)}%"
+        }
+        c.drawText(big, 80f, 390f, paint(150f, if ((sk ?: 0.0) >= 0) up else down, bold))
+        c.drawText("vs a coin flip (Brier score)", 84f, 450f, paint(40f, muted))
+        c.drawText("${me.calls} calls · hit rate ${Fmt.share(me.hitRate)}", 84f, 510f, paint(40f, text))
+
+        // Chart: across = stated confidence 50..100%, up = how often right 0..100%. Dashed diagonal = honest.
+        val left = 120f
+        val top = 570f
+        val w = W - 240f
+        val h = 430f
+        fun x(p: Double) = left + ((p - 0.5) / 0.5 * w).toFloat()
+        fun y(p: Double) = top + (h - p * h).toFloat()
+        val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = line; strokeWidth = 2f }
+        for (i in 0..4) c.drawLine(left, top + h * i / 4f, left + w, top + h * i / 4f, grid)
+        val diag = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = muted
+            strokeWidth = 4f
+            pathEffect = android.graphics.DashPathEffect(floatArrayOf(18f, 14f), 0f)
+        }
+        c.drawLine(x(0.5), y(0.5), x(1.0), y(1.0), diag)
+        val pts = me.calibration.filter { it.n > 0 && it.stated != null && it.actual != null }
+        val maxN = pts.maxOfOrNull { it.n }?.coerceAtLeast(1) ?: 1
+        val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
+        val joint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; strokeWidth = 6f }
+        pts.zipWithNext().forEach { (a, b) -> c.drawLine(x(a.stated!!), y(a.actual!!), x(b.stated!!), y(b.actual!!), joint) }
+        pts.forEach { b -> c.drawCircle(x(b.stated!!), y(b.actual!!), 12f + 16f * b.n / maxN, dot) }
+        c.drawText("how sure you said you were →", left, top + h + 50f, paint(30f, muted))
+        c.drawText("50%", left, top + h + 90f, paint(28f, muted))
+        c.drawText("100%", left + w - 60f, top + h + 90f, paint(28f, muted))
+
+        var rowY = top + h + 160f
+        listOf("major" to "Solana majors", "longtail" to "Long-tail tokens", "stock" to "Tokenized stocks").forEach { (k, name) ->
+            val st = me.bySlot[k]
+            c.drawText(name, 84f, rowY, paint(36f, text))
+            val v = if (st == null || st.n == 0) "—" else "${Fmt.share(st.hitRate)} right · ${st.n} calls"
+            c.drawText(v, W - 84f, rowY, paint(34f, muted).apply { textAlign = Paint.Align.RIGHT })
+            rowY += 52f
+        }
+        c.drawText("Calls sealed on Solana · Market data: Powered by Coingecko API", 80f, H - 60f, paint(28f, muted))
+        return bmp
+    }
+
     private fun title(round: Round) = if (round.isDaily) "Daily Hunch ${round.day}" else "Hunch practice ${round.day}"
 
     private fun draw(round: Round, seal: Seal): Bitmap {

@@ -25,6 +25,8 @@ export const MAJORS = [
   { symbol: "RAY", name: "Raydium", mint: "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R", coinId: "raydium" },
   { symbol: "WIF", name: "dogwifhat", mint: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", coinId: "dogwifcoin" },
   { symbol: "cbBTC", name: "Coinbase Wrapped BTC", mint: "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij", coinId: "coinbase-wrapped-btc" },
+  // SKR is the Seeker ecosystem token; it rotates in like the other majors.
+  { symbol: "SKR", name: "Seeker", mint: "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3", coinId: "seeker" },
 ];
 
 const SOL = "So11111111111111111111111111111111111111112";
