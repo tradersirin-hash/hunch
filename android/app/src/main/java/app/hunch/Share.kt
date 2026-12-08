@@ -83,9 +83,9 @@ object Share {
 
         // Chart: across = stated confidence 50..100%, up = how often right 0..100%. Dashed diagonal = honest.
         val left = 120f
-        val top = 570f
+        val top = 600f
         val w = W - 240f
-        val h = 430f
+        val h = 360f
         fun x(p: Double) = left + ((p - 0.5) / 0.5 * w).toFloat()
         fun y(p: Double) = top + (h - p * h).toFloat()
         val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = line; strokeWidth = 2f }
@@ -96,6 +96,7 @@ object Share {
             pathEffect = android.graphics.DashPathEffect(floatArrayOf(18f, 14f), 0f)
         }
         c.drawLine(x(0.5), y(0.5), x(1.0), y(1.0), diag)
+        c.drawText("↑ how often you were right", left, top - 40f, paint(28f, muted))
         val pts = me.calibration.filter { it.n > 0 && it.stated != null && it.actual != null }
         val maxN = pts.maxOfOrNull { it.n }?.coerceAtLeast(1) ?: 1
         val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
@@ -106,7 +107,7 @@ object Share {
         c.drawText("50%", left, top + h + 90f, paint(28f, muted))
         c.drawText("100%", left + w - 60f, top + h + 90f, paint(28f, muted))
 
-        var rowY = top + h + 160f
+        var rowY = top + h + 150f
         listOf("major" to "Solana majors", "longtail" to "Long-tail tokens", "stock" to "Tokenized stocks").forEach { (k, name) ->
             val st = me.bySlot[k]
             c.drawText(name, 84f, rowY, paint(36f, text))
@@ -114,7 +115,7 @@ object Share {
             c.drawText(v, W - 84f, rowY, paint(34f, muted).apply { textAlign = Paint.Align.RIGHT })
             rowY += 52f
         }
-        c.drawText("Calls sealed on Solana · Market data: Powered by Coingecko API", 80f, H - 60f, paint(28f, muted))
+        c.drawText("Calls sealed on Solana · Market data: Powered by Coingecko API", 80f, H - 50f, paint(28f, muted))
         return bmp
     }
 
