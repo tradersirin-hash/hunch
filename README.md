@@ -5,7 +5,7 @@
 Hunch is a native Android app (Kotlin, Jetpack Compose, Seeker Connect) for the Solana Seeker and any Android phone with a
 Mobile Wallet Adapter wallet. Every day at a random minute, three markets open for three minutes:
 
-- a **Solana major** (SOL, JUP, BONK, JTO, PYTH, RAY, WIF or cbBTC),
+- a **Solana major** (SOL, JUP, BONK, JTO, PYTH, RAY, WIF, cbBTC or SKR, the Seeker ecosystem token),
 - a **long-tail token** picked from Coingecko's on-chain pool data, with its holder concentration, trust score and authorities,
 - a **tokenized stock** traded on Solana (xStocks, Backpack and others), with the NYSE session right now.
 
@@ -15,12 +15,20 @@ every card, and Hunch scores you with the Brier rule, the proper scoring rule th
 the most, being wrong at 90% costs the most, and saying exactly how sure you are is the best strategy. Over time your
 calibration chart shows whether your 70% calls come true 70% of the time.
 
+That record is the point. The You tab opens with your last 30 days: how much more (or less) accurate your calls are than
+a coin flip, your calibration by confidence band, and where your edge is (majors, long-tail tokens or tokenized stocks).
+It is a short, honest feedback loop for anyone who trades on hunches, and it can be shared as a card.
+
 Practice rounds run at any time (three fresh cards, three minutes to call, resolved in ten minutes), so there is always
 something to play.
 
 > APK: see [Releases](https://github.com/tradersirin-hash/hunch/releases) · Demo video: _link_
 
-<!-- screenshots: docs/screens/*.png -->
+| Round | Long-tail facts | Result | Calibration |
+|---|---|---|---|
+| ![Round](docs/screenshots/1-round.jpg) | ![Long-tail card](docs/screenshots/2-long-tail-facts.jpg) | ![Result notification](docs/screenshots/3-result-notification.jpg) | ![Calibration](docs/screenshots/4-calibration.jpg) |
+
+<sub>Emulator with Fake Wallet, devnet seals, live Coingecko data.</sub>
 
 ## Why a phone, and why the Seeker
 
