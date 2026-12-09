@@ -23,7 +23,7 @@ Practice rounds run at any time (three fresh cards, three minutes to call, resol
 something to play.
 
 > APK: [hunch-1.0.0.apk](https://github.com/tradersirin-hash/hunch/releases/download/v1.0.0/hunch-1.0.0.apk)
-> ([Releases](https://github.com/tradersirin-hash/hunch/releases)) · Demo video, 2:34 with captions and no audio:
+> ([Releases](https://github.com/tradersirin-hash/hunch/releases)) · Demo video, 2:55 with captions and no audio:
 > [hunch-demo.mp4](https://github.com/tradersirin-hash/hunch/releases/download/v1.0.0/hunch-demo.mp4)
 
 | Round | Long-tail facts | Result | Calibration |
