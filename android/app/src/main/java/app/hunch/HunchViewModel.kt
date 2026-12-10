@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.withResumed
 import com.funkatronics.encoders.Base58
 import com.solanamobile.seekerconnect.SeekerConnectException
 import com.solanamobile.seekerconnect.SeekerConnectException.Code
@@ -27,6 +28,8 @@ sealed interface SealStep {
     data object Idle : SealStep
     data object Building : SealStep
     data object InWallet : SealStep
+    /** The first transaction expired while the wallet was open; a fresh one is waiting in the wallet. */
+    data object InWalletAgain : SealStep
     data class Confirming(val signature: String) : SealStep
     data class Done(val seal: Seal) : SealStep
     data class Failed(val message: String, val suggestMainnet: Boolean = false) : SealStep
@@ -95,6 +98,7 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
         _ui.update { it.copy(connecting = true, error = null) }
         host.lifecycleScope.launch {
             try {
+                WalletSessionService.start(host)
                 val auth = wallet.of(_ui.value.network).connect(host)
                 val address = auth.accounts.first().address
                 prefs.wallet = address
@@ -105,6 +109,7 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 _ui.update { it.copy(error = friendly(e)) }
             } finally {
+                WalletSessionService.stop(host)
                 _ui.update { it.copy(connecting = false) }
             }
         }
@@ -145,7 +150,7 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
         _ui.update { it.copy(loading = true) }
         try {
             val w = _ui.value.wallet
-            val today = api.today(w)
+            val today = retrying { api.today(w) }
             _ui.update { it.copy(today = today, clockOffset = today.now - System.currentTimeMillis(), error = null) }
             val practice = prefs.practiceId?.let { id -> runCatching { api.round(id, w) }.getOrNull() }
             if (practice == null) prefs.practiceId = null
@@ -163,7 +168,7 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
 
     fun loadMe() = viewModelScope.launch {
         val w = _ui.value.wallet ?: return@launch
-        runCatching { api.me(w) }
+        runCatching { retrying { api.me(w) } }
             .onSuccess { me ->
                 _ui.update { it.copy(me = me) }
                 _ui.value.today?.let { HunchWidget.save(getApplication<Application>(), it, me, now()) }
@@ -173,7 +178,7 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
 
     fun loadLeague(period: String) = viewModelScope.launch {
         _ui.update { it.copy(leaguePeriod = period) }
-        runCatching { api.league(period) }
+        runCatching { retrying { api.league(period) } }
             .onSuccess { l -> _ui.update { it.copy(league = l) } }
             .onFailure { e -> _ui.update { it.copy(error = friendly(e)) } }
     }
@@ -188,6 +193,26 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun dismissError() = _ui.update { it.copy(error = null) }
+
+    /**
+     * A slow or waking network drops a request now and then: a read is tried again after 2, 4 and
+     * 8 seconds before the error shows. Errors the server reported are not retried.
+     */
+    private suspend fun <T> retrying(block: suspend () -> T): T {
+        var wait = 2_000L
+        repeat(3) {
+            try {
+                return block()
+            } catch (e: ApiException) {
+                throw e
+            } catch (e: IOException) {
+                Log.w("Hunch", "request failed, trying again in ${wait / 1000}s", e)
+            }
+            delay(wait)
+            wait *= 2
+        }
+        return block()
+    }
 
     // ---- rounds ----
 
@@ -277,23 +302,38 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
         val r = s.round ?: return
         val w = s.wallet ?: return
         val calls = s.draft.filterNotNull()
-        if (calls.size != 3 || s.seal is SealStep.Building || s.seal is SealStep.InWallet || s.seal is SealStep.Confirming) return
+        if (calls.size != 3 || s.seal is SealStep.Building || s.seal is SealStep.InWallet || s.seal is SealStep.InWalletAgain || s.seal is SealStep.Confirming) return
         val network = s.network
         host.lifecycleScope.launch {
             try {
                 _ui.update { it.copy(seal = SealStep.InWallet) }
                 val client = wallet.of(network)
+                suspend fun signInWallet() = client.transact(host) { auth ->
+                    val address = auth.accounts.first().address
+                    if (address != w) throw IllegalStateException("The wallet signed in with a different account. Disconnect and connect again.")
+                    // Built inside the wallet session: a Solana blockhash lasts under a minute, so fetch it as late as possible.
+                    val built = api.buildSeal(r.id, w, network, calls)
+                    signAndSendTransactions(listOf(built.transaction), null).single()
+                }
                 sealing = true
+                WalletSessionService.start(host)
                 val signer = try {
-                    client.transact(host) { auth ->
-                        val address = auth.accounts.first().address
-                        if (address != w) throw IllegalStateException("The wallet signed in with a different account. Disconnect and connect again.")
-                        // Built inside the wallet session: a Solana blockhash lasts under a minute, so fetch it as late as possible.
-                        val built = api.buildSeal(r.id, w, network, calls)
-                        signAndSendTransactions(listOf(built.transaction), null).single()
+                    try {
+                        signInWallet()
+                    } catch (e: SeekerConnectException) {
+                        // The wallet stayed open past the blockhash's life, so the network refused the
+                        // transaction and nothing was sealed. Build a fresh one and ask the wallet once more.
+                        if (!notSubmitted(e)) throw e
+                        Log.w("Hunch", "seal expired in the wallet, asking again", e)
+                        _ui.update { it.copy(seal = SealStep.InWalletAgain) }
+                        // Let the first wallet screen close and Hunch come back to the front before asking again.
+                        host.withResumed { }
+                        delay(600)
+                        signInWallet()
                     }
                 } finally {
                     sealing = false
+                    WalletSessionService.stop(host)
                 }
                 val signature = Base58.encodeToString(signer)
                 _ui.update { it.copy(seal = SealStep.Confirming(signature)) }
@@ -347,6 +387,8 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
             }
             is SeekerConnectException -> if (notSubmitted(e)) {
                 "The wallet signed but the network did not take the transaction: it expired while the wallet was open. A Solana transaction is valid for under a minute, so tap Try again and approve right away."
+            } else if (timedOut(e)) {
+                "The wallet took too long to answer, so nothing was sealed. Tap Try again and approve in the wallet."
             } else when (e.code) {
                 Code.NO_WALLET_FOUND -> "No Solana wallet found. Install a wallet that supports Mobile Wallet Adapter."
                 Code.ASSOCIATION_FAILED -> "The wallet did not answer. Try again."
@@ -359,6 +401,10 @@ class HunchViewModel(application: Application) : AndroidViewModel(application) {
             is IOException -> e.message?.takeIf { it.startsWith("The transaction") } ?: "Cannot reach the Hunch server. Check your connection."
             else -> e.message ?: "Something went wrong"
         }
+
+        /** The wallet adapter stopped waiting for the wallet's answer (it allows about a minute and a half). */
+        private fun timedOut(e: Throwable): Boolean =
+            generateSequence(e) { it.cause }.take(8).any { it is java.util.concurrent.TimeoutException }
 
         /** Mobile Wallet Adapter error -4: the wallet signed but could not submit (most often an expired blockhash). */
         private fun notSubmitted(e: Throwable): Boolean =

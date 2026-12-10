@@ -69,7 +69,7 @@ class ProxyClient(base: String) {
         val conn = URL(base + path).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = method
-            conn.connectTimeout = 10_000
+            conn.connectTimeout = 15_000
             conn.readTimeout = 25_000
             conn.setRequestProperty("Accept", "application/json")
             if (body != null) {
