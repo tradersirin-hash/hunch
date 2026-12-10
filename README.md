@@ -24,6 +24,7 @@ something to play.
 
 > APK: [hunch-1.0.1.apk](https://github.com/tradersirin-hash/hunch/releases/download/v1.0.1/hunch-1.0.1.apk)
 > ([Releases](https://github.com/tradersirin-hash/hunch/releases)) · Demo video, 2:55 with captions and no audio:
+> [YouTube](https://youtu.be/6WttltWgQX4) (opens on the countdown notification) · earlier cut as
 > [hunch-demo.mp4](https://github.com/tradersirin-hash/hunch/releases/download/v1.0.0/hunch-demo.mp4)
 
 | Round | Long-tail facts | Result | Calibration |
@@ -72,7 +73,7 @@ The track asks: *does it only make sense on a phone, and does the wallet flow wo
 | Coingecko data at work | Eight endpoints build and settle every round ([table](#how-coingecko-api-is-used)): the long-tail pick comes from the pool megafilter, its risk facts from token info, and every line and every result from the same pool's OHLCV. |
 | Execution | The release APK above; the judge path needs no SOL; expired transactions are rebuilt; reads retry on a slow network. `npm test` in `proxy/` runs the flow tests, `./gradlew testDebugUnitTest` in `android/` the scoring tests. |
 | Solana integration | Seeker Connect (Mobile Wallet Adapter) connect and sign-and-send; a Memo seal checked on chain by signer, memo and block time; a Seeker Genesis Token lookup on mainnet; a verified dApp identity through Digital Asset Links ([details](#how-solana-is-used)). |
-| Design and demo | The demo video above follows one real daily round (9 Dec 2026): the countdown, the calls, the seal, the result notification and the record. |
+| Design and demo | The [demo video](https://youtu.be/6WttltWgQX4) opens on the three phone-only moments (the countdown notification, the one-tap seal in the wallet, the result notification), then follows one real daily round (9 Dec 2026): the countdown, the calls, the seal, the result notification and the record. |
 | Bonus: Seeker features and dApp Store | [Seeker extras and dApp Store readiness](#seeker-extras-and-dapp-store-readiness) |
 
 ## Seeker extras and dApp Store readiness
@@ -86,7 +87,7 @@ The track asks: *does it only make sense on a phone, and does the wallet flow wo
 - **Seeker Connect.** On a Seeker, Connect opens the device's certified wallet directly; on other phones, any Mobile
   Wallet Adapter wallet.
 
-**Ready for the Solana dApp Store**
+**Prepared for a Solana dApp Store listing**
 - A release APK signed with Hunch's own key (it is not on Google Play): package `app.hunch`, versionCode 2,
   versionName 1.0.1, not debuggable, with `arm64-v8a` code. Certificate SHA-256
   `59:68:BC:4B:AE:FF:F6:74:FD:F2:52:65:E6:9D:DA:7D:9F:4E:7C:70:D5:0D:B6:B1:CD:1D:D6:F7:E8:05:76:35`, the same one the
@@ -94,8 +95,9 @@ The track asks: *does it only make sense on a phone, and does the wallet flow wo
 - Listing images in [`docs/dapp-store/`](docs/dapp-store/): icon 512×512 (opaque), banner 1200×600 and six 1080×1920
   screenshots.
 - Public pages the store checks: the privacy policy at `/privacy` on the proxy, and the source and APK on GitHub.
-- Not yet submitted: a store listing is made in the Solana Mobile Publisher Portal, under the publisher's own verified
-  account and wallet.
+- Not yet submitted. Still missing for the store: a terms of service page and a way for players to delete their data,
+  which the store's publisher policy asks for. A store listing is made in the Solana Mobile Publisher Portal, under the
+  publisher's own verified account and wallet.
 
 ## How Coingecko API is used
 
