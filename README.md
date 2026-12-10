@@ -22,7 +22,7 @@ It is a short, honest feedback loop for anyone who trades on hunches, and it can
 Practice rounds run at any time (three fresh cards, three minutes to call, resolved in ten minutes), so there is always
 something to play.
 
-> APK: [hunch-1.0.0.apk](https://github.com/tradersirin-hash/hunch/releases/download/v1.0.0/hunch-1.0.0.apk)
+> APK: [hunch-1.0.1.apk](https://github.com/tradersirin-hash/hunch/releases/download/v1.0.1/hunch-1.0.1.apk)
 > ([Releases](https://github.com/tradersirin-hash/hunch/releases)) · Demo video, 2:55 with captions and no audio:
 > [hunch-demo.mp4](https://github.com/tradersirin-hash/hunch/releases/download/v1.0.0/hunch-demo.mp4)
 
@@ -32,13 +32,70 @@ something to play.
 
 <sub>Emulator with Fake Wallet, devnet seals, live Coingecko data.</sub>
 
-## Why a phone, and why the Seeker
+## For judges
 
-- The daily moment is a push notification with a live countdown: you have three minutes, wherever you are.
-- The wallet is on the phone: one tap opens Seeker Connect, one approval seals the calls.
-- A home-screen widget shows today's moment, your seal and your streak.
-- Seeker Genesis Token holders get the ◆ mark in the league, and one Seeker counts as one seat (the token is checked on chain).
-- Results arrive as a notification with a shareable result card.
+The track asks: *does it only make sense on a phone, and does the wallet flow work when a judge installs the APK?*
+
+**It only makes sense on a phone.**
+- The game is a moment, not a page. Once a day, at a random minute, a notification with a live countdown
+  (`Reminders.kt`) gives every player the same three markets and three minutes, wherever they are.
+- The calls are sealed by the wallet on the phone: one tap opens Seeker Connect, one approval signs (`Wallet.kt`,
+  `HunchViewModel.seal`).
+- The result comes back as a notification an hour later, with every call and its points.
+- The home-screen widget keeps today's moment, your seal and your streak in view (`HunchWidget.kt`), and your round
+  and your calibration card go out through the share sheet (`Share.kt`).
+
+**The wallet flow works from a fresh install.**
+1. Install the APK above and Fake Wallet (`fakewallet-v1-release.apk`, release v2.2.1 of
+   solana-mobile/mobile-wallet-adapter) on an Android emulator or phone.
+2. Open Hunch, allow notifications, tap **Connect with Seeker**, then **Authorize** in the wallet.
+3. Tap **Start a practice round**, call the three cards, tap **Seal my 3 calls on Solana**, then **Authorize** and
+   **Send transaction to cluster** in Fake Wallet. The result arrives ten minutes later.
+
+- No SOL needed: on devnet Hunch pays the fee and the wallet only signs.
+- No race against the clock: a Solana transaction expires about a minute after its blockhash. If that happens while
+  the wallet screen is open, Hunch builds a fresh transaction and opens the wallet again by itself. While the wallet
+  is open, a short foreground service ("Waiting for your wallet") stops Android from freezing Hunch in the background,
+  so the wallet's answer always gets through (`WalletSessionService.kt`).
+- A slow network does not strand you: reads are tried again after 2, 4 and 8 seconds before an error shows.
+- Tested on 11 Dec 2026 on the Android emulator with this release APK, from a clean install each time (Hunch removed,
+  Fake Wallet data cleared), driven by a script that pauses between taps:
+  - on throttled 3G and EDGE networks, launch to a sealed call took 132 s and 103 s;
+  - with the wallet's Send screen left open for 65 s, the transaction expired, Hunch asked again on its own, and the
+    run ended in a sealed call;
+  - left open for 100 s, the wallet adapter stops waiting (about 90 s): Hunch says nothing was sealed, and **Try again**
+    starts a fresh seal while the round is open.
+
+| Judging criterion | Where to see it |
+|---|---|
+| Usefulness | For anyone who trades on hunches: one honest number for how good their calls really are. The You tab shows skill against a coin flip (Brier), calibration by confidence band and the edge by market type. A new round every day and a streak bring you back next week. |
+| Coingecko data at work | Eight endpoints build and settle every round ([table](#how-coingecko-api-is-used)): the long-tail pick comes from the pool megafilter, its risk facts from token info, and every line and every result from the same pool's OHLCV. |
+| Execution | The release APK above; the judge path needs no SOL; expired transactions are rebuilt; reads retry on a slow network. `npm test` in `proxy/` runs the flow tests, `./gradlew testDebugUnitTest` in `android/` the scoring tests. |
+| Solana integration | Seeker Connect (Mobile Wallet Adapter) connect and sign-and-send; a Memo seal checked on chain by signer, memo and block time; a Seeker Genesis Token lookup on mainnet; a verified dApp identity through Digital Asset Links ([details](#how-solana-is-used)). |
+| Design and demo | The demo video above follows one real daily round (9 Dec 2026): the countdown, the calls, the seal, the result notification and the record. |
+| Bonus: Seeker features and dApp Store | [Seeker extras and dApp Store readiness](#seeker-extras-and-dapp-store-readiness) |
+
+## Seeker extras and dApp Store readiness
+
+**Seeker-specific features**
+- **Seeker Genesis Token.** The proxy reads the player's Token-2022 accounts on mainnet and accepts a token whose mint
+  belongs to the Seeker Genesis group (`SGT_GROUP` and `seekerGenesisMints` in `proxy/src/solana.js`). A holder gets the
+  ◆ mark in the League, and one token counts once, so one Seeker is one seat.
+- **SKR.** The Seeker ecosystem token rotates into the Solana-major card like SOL or JUP, with its own Solana pool,
+  line, sparkline and Coingecko community sentiment (`MAJORS` in `proxy/src/rounds.js`).
+- **Seeker Connect.** On a Seeker, Connect opens the device's certified wallet directly; on other phones, any Mobile
+  Wallet Adapter wallet.
+
+**Ready for the Solana dApp Store**
+- A release APK signed with Hunch's own key (it is not on Google Play): package `app.hunch`, versionCode 2,
+  versionName 1.0.1, not debuggable, with `arm64-v8a` code. Certificate SHA-256
+  `59:68:BC:4B:AE:FF:F6:74:FD:F2:52:65:E6:9D:DA:7D:9F:4E:7C:70:D5:0D:B6:B1:CD:1D:D6:F7:E8:05:76:35`, the same one the
+  proxy's `/.well-known/assetlinks.json` names.
+- Listing images in [`docs/dapp-store/`](docs/dapp-store/): icon 512×512 (opaque), banner 1200×600 and six 1080×1920
+  screenshots.
+- Public pages the store checks: the privacy policy at `/privacy` on the proxy, and the source and APK on GitHub.
+- Not yet submitted: a store listing is made in the Solana Mobile Publisher Portal, under the publisher's own verified
+  account and wallet.
 
 ## How Coingecko API is used
 
@@ -127,8 +184,9 @@ account with `wrangler`.
    ```
 4. On the emulator install a Mobile Wallet Adapter wallet (for example Fake Wallet from
    solana-mobile/mobile-wallet-adapter), then open Hunch, connect, and play a practice round. Fake Wallet signs and
-   sends on two screens: **Authorize**, then **Send transaction to cluster**. Tap both within about 30 seconds: a Solana
-   transaction expires soon after its blockhash, and Hunch then asks you to try again.
+   sends on two screens: **Authorize**, then **Send transaction to cluster**. Hunch builds the transaction after you
+   authorize, so only the Send screen is timed: a Solana transaction expires about a minute after its blockhash. If it
+   expires first, Hunch builds a fresh one and opens the wallet again.
 5. Deploy the proxy:
    ```
    cd proxy

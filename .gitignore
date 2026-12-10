@@ -32,6 +32,7 @@ _draft/
 
 # internal planning notes stay local
 PLAN.md
+FOUNDER_STEPS.md
 
 # release files for upload
 dist/
